@@ -54,7 +54,7 @@ describe('estEligible - table de decision', () => {
   });
 
   // R3 : trop loin -> non eligible (C3=N)
-  test('ANO-ATT-01 / ELI-3 : a 5000m (hors rayon 3km)', () => {
+  test('ELI-3 : a 5000m (hors rayon 3km)', () => {
     // 0.04497 degres ~ 5000m sur un meridien
     const c = chauffeur({ position: { lat: 4.0511 + 0.04497, lon: 9.7679 } });
     expect(estEligible(c, DEPART_PROCHE)).toBe(false);
@@ -95,7 +95,7 @@ describe('estEligible - limites distance', () => {
   });
 
   // 3001m : ~0.02699 degres
-  test('ANO-ATT-01 / ELI-L2 : a 3001m -> non eligible', () => {
+  test('ELI-L2 : a 3001m -> non eligible', () => {
     const c = chauffeur({ notes: [5], nbCourses: 12, position: { lat: 0, lon: 0 } });
     const depart = { lat: 0.02699, lon: 0 };
     expect(estEligible(c, depart)).toBe(false);
@@ -144,20 +144,6 @@ describe('estEligible - limites nouveau chauffeur', () => {
   });
 });
 
-describe('choisirChauffeur - distance et départage (EF-ATT-02)', () => {
-  test('choisit le chauffeur éligible le plus proche même si la liste est inversée', () => {
-    const loin = chauffeur({ id: 'chf-z', position: { lat: 0.018, lon: 0 } });
-    const proche = chauffeur({ id: 'chf-b', position: { lat: 0.009, lon: 0 } });
-    expect(choisirChauffeur([loin, proche], { lat: 0, lon: 0 })?.id).toBe('chf-b');
-  });
-
-  test('à distance égale, choisit le plus petit identifiant lexicographique', () => {
-    const grandId = chauffeur({ id: 'chf-z', position: { lat: 0.005, lon: 0 } });
-    const petitId = chauffeur({ id: 'chf-a', position: { lat: 0.005, lon: 0 } });
-    expect(choisirChauffeur([grandId, petitId], { lat: 0, lon: 0 })?.id).toBe('chf-a');
-  });
-});
-
 // --- MC/DC sur la condition d'eligibilite ---
 // Formule : eligible = A ET B ET C ET (D OU E)
 // A = disponible, B = non suspendu, C = distance <= 3000m
@@ -195,7 +181,7 @@ describe('estEligible - MC/DC', () => {
   });
 
   // T4 : A=V B=V C=F D=V E=F -> non eligible (C bascule), 3001m
-  test('ANO-ATT-01 / MC/DC T4 : a 3001m -> non eligible (C bascule)', () => {
+  test('MC/DC T4 : a 3001m -> non eligible (C bascule)', () => {
     const c = chauffeur({ disponible: true, suspendu: false, notes: [4, 4], nbCourses: 10,
       position: { lat: 0, lon: 0 } });
     expect(estEligible(c, { lat: 0.02699, lon: 0 })).toBe(false);

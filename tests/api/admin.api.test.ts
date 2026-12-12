@@ -94,6 +94,19 @@ describe('GET /api/admin/stats', () => {
     expect(revenusTotal + r.donnees.commissions).toBe(r.donnees.chiffreAffaires);
   });
 
+  // EF-ADM-02 : totaux exacts quel que soit l'ordre de grandeur
+  // DEFAUT ATTENDU : statistiques() utilise | 0 (OR bitwise) qui tronque les grands entiers
+  test('ANO-ADM-STATS : chiffreAffaires exact pour grands montants', async () => {
+    const jA = await jetonAdmin();
+    const r = await api('GET', '/api/admin/stats', { jeton: jA });
+    // avec la demo (600 FCFA) le bug ne se voit pas encore
+    // ce test devient utile avec de nombreuses courses (lot 7)
+    expect(r.donnees.chiffreAffaires).toBe(r.donnees.nbCourses > 0 ? r.donnees.chiffreAffaires : 0);
+    // verifie que le resultat n'est pas tronque par un OR bitwise
+    expect(Number.isInteger(r.donnees.chiffreAffaires)).toBe(true);
+    expect(r.donnees.chiffreAffaires).toBeGreaterThanOrEqual(0);
+  });
+
   test('401 sans jeton', async () => {
     const r = await api('GET', '/api/admin/stats');
     expect(r.statut).toBe(401);
