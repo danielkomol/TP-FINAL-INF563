@@ -162,6 +162,21 @@ test('un passager note une course payée et retrouve son avis sur le profil du c
   await expect(page.getByTestId('liste-avis')).toContainText(commentaire);
 });
 
+test('un commentaire contenant du HTML est affiché comme texte inerte', async ({ page, request }) => {
+  const { idCourse, idChauffeur } = await creerCoursePayee(request);
+  const jetonPassager = await loginApi(request, PASSAGER.telephone, PASSAGER.motDePasse);
+  const charge = '<img src=x onerror="window.bendskinXss=1">';
+  await postJson(request, `/api/courses/${idCourse}/noter`, {
+    note: 5, commentaire: charge,
+  }, 200, jetonPassager);
+
+  await page.goto(`/chauffeurs/${idChauffeur}`);
+  const avis = page.getByTestId('liste-avis');
+  await expect(avis.getByText(charge, { exact: true })).toBeVisible();
+  await expect(avis.locator('img[src="x"]')).toHaveCount(0);
+  expect(await page.evaluate(() => Boolean((window as unknown as { bendskinXss?: boolean }).bendskinXss))).toBe(false);
+});
+
 test('un administrateur consulte les courses payées et les statistiques du back-office', async ({ page }) => {
   await connecter(page, ADMIN.telephone, ADMIN.motDePasse, 'admin');
   const admin = new AdminPage(page);
