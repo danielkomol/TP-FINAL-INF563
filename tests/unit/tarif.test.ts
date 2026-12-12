@@ -41,16 +41,16 @@ describe('tarif - distance (jour, attente 0)', () => {
 describe('tarif - attente (jour, d=2600m)', () => {
   test.each([
     // [attenteSec, minutes attendues, montant attendu]
-    [0,       0, 600],  // A-1
-    [1,       0, 600],  // A-2 : dans la franchise
-    [180,     0, 600],  // A-3 : limite fin franchise
-    [181,     1, 625],  // A-4 : limite premiere seconde facturee
-    [240,     1, 625],  // A-5 : fin minute 1
-    [241,     2, 650],  // A-6 : limite debut minute 2
-    [300,     2, 650],  // A-7 : fin minute 2
-    [301,     3, 675],  // A-8 : debut minute 3
-    [1000000, 16664, 417200], // A-9 : grande valeur, pas de debordement
-  ])('attente=%i s -> minutes=%i, montant=%i FCFA', (a, minutes, montant) => {
+    ['A-1 attente=0s',       0,       0, 600],
+    ['A-2 attente=1s',       1,       0, 600],
+    ['ANO-TAR-04 attente=180s', 180,   0, 600],
+    ['ANO-TAR-04 attente=181s', 181,   1, 625],
+    ['ANO-TAR-04 attente=240s', 240,   1, 625],
+    ['ANO-TAR-04 attente=241s', 241,   2, 650],
+    ['ANO-TAR-04 attente=300s', 300,   2, 650],
+    ['ANO-TAR-04 attente=301s', 301,   3, 675],
+    ['ANO-TAR-04 attente=1000000s', 1000000, 16664, 417200],
+  ])('%s', (_label, a, minutes, montant) => {
     const r = tarif(2600, a, JOUR);
     expect(r.montant).toBe(montant);
     expect(r.detail.minutesAttente).toBe(minutes);
@@ -67,13 +67,13 @@ describe('tarif - heure et fuseau (d=2600m, attente=0)', () => {
     // [description, iso, montant]
     ['H-1 nominal midi Douala',          '2026-11-23T12:00:00+01:00', 600],
     ['H-2 derniere seconde de nuit',     '2026-11-23T05:59:59+01:00', 800],
-    ['H-3 debut du jour 06:00',          '2026-11-23T06:00:00+01:00', 600],
+    ['ANO-HOR-01 H-3 debut du jour 06:00', '2026-11-23T06:00:00+01:00', 600],
     ['H-4 derniere seconde de jour',     '2026-11-23T21:59:59+01:00', 600],
-    ['H-5 debut de la nuit 22:00',       '2026-11-23T22:00:00+01:00', 800],
+    ['ANO-HOR-01 H-5 debut de la nuit 22:00', '2026-11-23T22:00:00+01:00', 800],
     ['H-6 minuit Douala',                '2026-11-23T00:00:00+01:00', 800],
-    ['H-7 22h Douala en UTC',            '2026-11-23T21:00:00Z',      800],
+    ['ANO-HOR-01 H-7 22h Douala en UTC', '2026-11-23T21:00:00Z',      800],
     ['H-8 21h59 Douala en UTC',          '2026-11-23T20:59:59Z',      600],
-    ['H-9 06h00 Douala en UTC',          '2026-11-23T05:00:00Z',      600],
+    ['ANO-HOR-01 H-9 06h00 Douala en UTC', '2026-11-23T05:00:00Z', 600],
     ['H-10 05h59 Douala en UTC',         '2026-11-23T04:59:59Z',      800],
     ['H-11 00h30 Douala (jour suivant)', '2026-11-23T23:30:00Z',      800],
     ['H-12 UTC-5 -> 05h00 Douala',       '2026-11-24T04:00:00Z',      800],
@@ -87,12 +87,12 @@ describe('tarif - heure et fuseau (d=2600m, attente=0)', () => {
 describe('tarif - majoration nuit et arrondi', () => {
   test.each([
     // [description, d, a, montant]
-    ['N-1 exemple cahier : 600*1.3=780 -> 800',              2600,  0,   800],
+    ['ANO-HOR-01 N-1 exemple cahier : 600*1.3=780 -> 800',   2600,  0,   800],
     ['N-2 minimum apres majoration : 300*1.3=390->400->500', 800,   0,   500],
-    ['N-3 450*1.3=585 -> 600',                               2000,  0,   600],
-    ['N-4 625*1.3=812.5 -> 825',                             2900,  240, 825],
-    ['N-5 500*1.3=650 : deja multiple de 25',                800,   660, 650],
-    ['N-6 tranche limite en nuit : 600*1.3=780->800',        2501,  0,   800],
+    ['ANO-HOR-01 N-3 450*1.3=585 -> 600',                    2000,  0,   600],
+    ['ANO-TAR-04 / HOR-01 N-4 625*1.3=812.5 -> 825',         2900,  240, 825],
+    ['ANO-TAR-04 / HOR-01 N-5 500*1.3=650 : multiple de 25', 800,   660, 650],
+    ['ANO-HOR-01 N-6 tranche limite en nuit : 600*1.3=780->800', 2501, 0, 800],
   ])('%s', (_desc, d, a, montant) => {
     expect(tarif(d, a, NUIT).montant).toBe(montant);
   });
@@ -102,6 +102,7 @@ describe('tarif - majoration nuit et arrondi', () => {
 describe('tarif - distance hors zone', () => {
   test('30001m lance HorsZoneError', () => {
     expect(() => tarif(30001, 0, JOUR)).toThrow(HorsZoneError);
+    expect(() => tarif(30001, 0, JOUR)).toThrow('distance hors zone');
   });
   test('30000m est accepte (limite incluse)', () => {
     expect(() => tarif(30000, 0, JOUR)).not.toThrow();
@@ -124,12 +125,12 @@ describe('tranchesKm', () => {
 
 describe('minutesAttente', () => {
   test.each([
-    [0,   0],
-    [180, 0],
-    [181, 1],
-    [240, 1],
-    [241, 2],
-  ])('a=%i s -> minutes=%i', (a, m) => {
+    ['attente=0s', 0, 0],
+    ['ANO-TAR-04 attente=180s', 180, 0],
+    ['ANO-TAR-04 attente=181s', 181, 1],
+    ['ANO-TAR-04 attente=240s', 240, 1],
+    ['ANO-TAR-04 attente=241s', 241, 2],
+  ])('%s', (_label, a, m) => {
     expect(minutesAttente(a)).toBe(m);
   });
 });
@@ -149,9 +150,9 @@ describe('arrondiSuperieur', () => {
 // --- estNuit ---
 describe('estNuit', () => {
   test.each([
-    ['2026-11-23T21:00:00Z', true,  '22h00 Douala -> nuit'],
+    ['2026-11-23T21:00:00Z', true,  'ANO-HOR-01 22h00 Douala -> nuit'],
     ['2026-11-23T20:59:59Z', false, '21h59 Douala -> jour'],
-    ['2026-11-23T05:00:00Z', false, '06h00 Douala -> jour'],
+    ['2026-11-23T05:00:00Z', false, 'ANO-HOR-01 06h00 Douala -> jour'],
     ['2026-11-23T04:59:59Z', true,  '05h59 Douala -> nuit'],
   ])('%s -> %s (%s)', (iso, attendu) => {
     expect(estNuit(new Date(iso))).toBe(attendu);
